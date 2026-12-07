@@ -18,7 +18,7 @@ The client side is an npm-workspaces monorepo (the LupiraCal pattern), so the mo
 |---|---|
 | `apps/mobile` | The Expo app — the canonical surface. |
 | `packages/domain` | `@lupira/assistant-domain`: shared pure TS (inbox mapping, ack classification, edit specs, thread paging), consumed as source, vitest-tested, kept dependency-free by its own eslint config. |
-| `src/LupiraAssistantBff` | The **BFF**: .NET 10, Authentik bearer + YARP. The future SPA lands beside it. |
+| `src/LupiraAssistantBff` | The **BFF**: .NET 11, Authentik bearer + YARP. The future SPA lands beside it. |
 
 **One public backend.** The app talks to the BFF only — the same shape as CalWeb's BFF. The path prefix picks the upstream (`/api` → assistant-api, `/comms-api`, `/health-api`), and only the `VERB /path` pairs in `exposed.json` are routed; anything else under a prefix is a 404. The BFF validates the app's bearer and forwards it verbatim — the upstreams validate it again (defence in depth), so none of them sit on the public edge. Device ingest (`/ingest/ring`, `/ingest/summaries`) is routed at the upstream's own path, unauthenticated at the BFF because only the upstream holds the device keys; the BFF rejects a malformed `DeviceKey` header and passes a well-formed one through untouched. The assistant routes re-announce the stripped prefix as `X-Forwarded-Prefix` so the hub's hosted enrollment builds proxied callback URLs.
 
