@@ -1,4 +1,5 @@
 import { defineConfig } from 'orval';
+import { fetchClient } from '@danbro96/lupira-config-orval';
 
 /**
  * Raw typed fetchers resolving to the body (no react-query hooks): the sync engine calls these from the
@@ -9,34 +10,19 @@ import { defineConfig } from 'orval';
  * upstream's own path (no prefix), everything else the OIDC bearer — and Orval binds one mutator per
  * target. Specs come from `npm run fetch:openapi`.
  */
-const output = (dir: string, mutator: string, baseUrl = '') => ({
-  target: `./src/data/api/generated/${dir}/api.ts`,
-  schemas: `./src/data/api/generated/${dir}/models`,
-  client: 'fetch' as const,
-  mode: 'tags-split' as const,
-  baseUrl,
-  clean: true,
-  override: {
+const client = (spec: string, dir: string, tags: string[], mutator: string, baseUrl = '') =>
+  fetchClient({
+    input: `./${spec}`,
+    filters: { tags },
+    target: `./src/data/api/generated/${dir}/api.ts`,
+    schemas: `./src/data/api/generated/${dir}/models`,
     mutator: { path: './src/data/api/mutators.ts', name: mutator },
-    fetch: { includeHttpResponseReturnType: false },
-  },
-});
+    baseUrl,
+  });
 
 export default defineConfig({
-  healthIngest: {
-    input: { target: './backend-health-openapi.json', filters: { tags: ['Ingest'] } },
-    output: output('health-ingest', 'deviceKeyFetch'),
-  },
-  health: {
-    input: { target: './backend-health-openapi.json', filters: { tags: ['Me', 'HealthRecords'] } },
-    output: output('health', 'apiFetch', '/health-api'),
-  },
-  assistant: {
-    input: { target: './backend-assistant-openapi.json', filters: { tags: ['Auth', 'Profile', 'Inbox', 'Push'] } },
-    output: output('assistant', 'apiFetch', '/api'),
-  },
-  comms: {
-    input: { target: './backend-comms-openapi.json', filters: { tags: ['Archive', 'Topics'] } },
-    output: output('comms', 'apiFetch', '/comms-api'),
-  },
+  healthIngest: client('backend-health-openapi.json', 'health-ingest', ['Ingest'], 'deviceKeyFetch'),
+  health: client('backend-health-openapi.json', 'health', ['Me', 'HealthRecords'], 'apiFetch', '/health-api'),
+  assistant: client('backend-assistant-openapi.json', 'assistant', ['Auth', 'Profile', 'Inbox', 'Push'], 'apiFetch', '/api'),
+  comms: client('backend-comms-openapi.json', 'comms', ['Archive', 'Topics'], 'apiFetch', '/comms-api'),
 });
