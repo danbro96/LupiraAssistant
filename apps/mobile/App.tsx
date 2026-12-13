@@ -58,7 +58,7 @@ function App() {
         stopTriggers = startSyncTriggers(engine, { backgroundTaskName: SYNC_TASK, registerBackgroundTask: !__DEV__ });
         // Signed in → keep the hub's push registry current, then honor a cold-start notice tap.
         if (useAuth.getState().isAuthenticated()) detach(registerPushToken(), 'push:register');
-        detach(handleLaunchNotice(), 'notice:launch');
+        handleLaunchNotice();
       })(),
       'app:bootstrap',
     );

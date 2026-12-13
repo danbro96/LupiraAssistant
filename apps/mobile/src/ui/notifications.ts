@@ -33,7 +33,7 @@ export function startNotificationHandling(): () => void {
 }
 
 /** Route a notice that launched the app from cold (no listener was mounted yet). */
-export async function handleLaunchNotice(): Promise<void> {
-  const initial = await Notifications.getLastNotificationResponseAsync();
+export function handleLaunchNotice(): void {
+  const initial = Notifications.getLastNotificationResponse();
   if (initial) routeNotice(initial.notification.request.content.data as NoticeData | undefined);
 }
