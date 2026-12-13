@@ -1,5 +1,5 @@
 {
-  "openapi": "3.1.1",
+  "openapi": "3.2.0",
   "info": {
     "title": "Lupira Comms API",
     "description": "The comms substrate for Lupira: message ingestion, a per-user corpus, semantic topic segmentation, and closed-topic delivery to the assistant. Authenticate with a Bearer token issued by Authentik (owner surface) or service auth (internal hops).",
@@ -322,14 +322,25 @@
         "tags": [
           "Topics"
         ],
-        "summary": "List topics by status (poll alternative to closed-topic push).",
+        "summary": "List topics by status and/or contact (poll alternative to closed-topic push).",
         "operationId": "ListTopics",
         "parameters": [
           {
             "name": "status",
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "contactId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -440,6 +451,183 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TopicDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/participants": {
+      "get": {
+        "tags": [
+          "Participants"
+        ],
+        "summary": "List participants by message volume, optionally only unbound ones.",
+        "operationId": "ListParticipants",
+        "parameters": [
+          {
+            "name": "unbound",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "principalId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ParticipantSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/participants/{id}/contact": {
+      "put": {
+        "tags": [
+          "Participants"
+        ],
+        "summary": "Bind a participant to a unified contact (null contactId unbinds).",
+        "operationId": "BindParticipantContact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "principalId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BindParticipantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantSummaryDto"
                 }
               }
             }
@@ -757,6 +945,19 @@
         },
         "description": "One corpus message returned by research search (`archive_search`), ordered by the\n            reranker's relevance. Read-only projection over the `comms` corpus — never a whole topic."
       },
+      "BindParticipantRequest": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "description": "Bind a participant to a unified contact; null Guid? BindParticipantRequest.ContactId unbinds."
+      },
       "ConnectorStatusDto": {
         "required": [
           "source",
@@ -962,6 +1163,13 @@
             ],
             "description": "Optional thread title (set when the conversation is first seen)."
           },
+          "replyToSourceRef": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The replied-to message's string IngestMessageRequest.SourceRef, when the platform carries one —\n            the topic engine attaches a reply to its parent's topic unconditionally."
+          },
           "senderRef": {
             "type": [
               "null",
@@ -1003,6 +1211,54 @@
           "Email"
         ],
         "description": "The connector/platform a message was captured from. Stored as a string (via\n`JsonStringEnumConverter` on the wire, `text` in the corpus) so the value is stable\nacross reordering. Extends as connectors land (email, etc.)."
+      },
+      "ParticipantSummaryDto": {
+        "required": [
+          "id",
+          "source",
+          "sourceParticipantRef",
+          "messageCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/MessageSource"
+          },
+          "sourceParticipantRef": {
+            "type": "string",
+            "description": "The platform's sender id (for Email, the address itself)."
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The bound unified contact, or null when unbound.",
+            "format": "uuid"
+          },
+          "messageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastSeen": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "One platform sender with its traffic weight — the working set for contact binding."
       },
       "PingDto": {
         "required": [
@@ -1076,8 +1332,10 @@
         "required": [
           "id",
           "label",
+          "titled",
           "status",
           "lastActivity",
+          "conversationCount",
           "messages"
         ],
         "type": "object",
@@ -1089,12 +1347,34 @@
           "label": {
             "type": "string"
           },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "purpose": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Curator-written: what the topic is for (the plan, errand, question or outcome)."
+          },
+          "titled": {
+            "type": "boolean",
+            "description": "False while string TopicDetailDto.Label is still the provisional first-few-words placeholder."
+          },
           "status": {
             "$ref": "#/components/schemas/TopicStatus"
           },
           "lastActivity": {
             "type": "string",
             "format": "date-time"
+          },
+          "conversationCount": {
+            "type": "integer",
+            "description": "Above 1 the topic spans conversations (a cross-linked matter).",
+            "format": "int32"
           },
           "messages": {
             "type": "array",
@@ -1144,18 +1424,19 @@
       "TopicStatus": {
         "enum": [
           "Open",
-          "Closed",
           "Released"
         ],
-        "description": "The Topic lifecycle. `Open` accrues messages; the closer moves an idle topic to\n`Closed` then `Released` (handed to the assistant). A high-similarity hit on a\nrecently-released topic may reopen it (back to `Open`) rather than start a new one."
+        "description": "Stored as string; part of the REST/MCP wire contract."
       },
       "TopicSummaryDto": {
         "required": [
           "id",
           "label",
+          "titled",
           "status",
           "lastActivity",
-          "messageCount"
+          "messageCount",
+          "conversationCount"
         ],
         "type": "object",
         "properties": {
@@ -1166,6 +1447,16 @@
           "label": {
             "type": "string"
           },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titled": {
+            "type": "boolean",
+            "description": "False while string TopicSummaryDto.Label is still the provisional first-few-words placeholder."
+          },
           "status": {
             "$ref": "#/components/schemas/TopicStatus"
           },
@@ -1175,6 +1466,11 @@
           },
           "messageCount": {
             "type": "integer",
+            "format": "int32"
+          },
+          "conversationCount": {
+            "type": "integer",
+            "description": "Above 1 the topic spans conversations (a cross-linked matter).",
             "format": "int32"
           },
           "releasedAt": {
@@ -1199,13 +1495,16 @@
   },
   "tags": [
     {
-      "name": "Ping"
+      "name": "Archive"
     },
     {
       "name": "Ingest"
     },
     {
-      "name": "Archive"
+      "name": "Participants"
+    },
+    {
+      "name": "Ping"
     },
     {
       "name": "Topics"

@@ -7,7 +7,8 @@
  */
 
 export type ListTopicsParams = {
-  status?: string;
+  status?: string[];
+  contactId?: string;
   cursor?: string;
   limit?: number;
   principalId?: string;

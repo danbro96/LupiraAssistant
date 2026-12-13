@@ -18,6 +18,14 @@ export const getListTopicsUrl = (params?: ListTopicsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["status"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))
@@ -30,7 +38,7 @@ export const getListTopicsUrl = (params?: ListTopicsParams,) => {
 }
 
 /**
- * @summary List topics by status (poll alternative to closed-topic push).
+ * @summary List topics by status and/or contact (poll alternative to closed-topic push).
  */
 export const listTopics = async (params?: ListTopicsParams, options?: RequestInit): Promise<TopicSummaryDto[]> => {
 

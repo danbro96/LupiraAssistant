@@ -13,9 +13,15 @@ import type { TopicStatus } from './topicStatus';
 export interface TopicSummaryDto {
   id: string;
   label: string;
+  /** @nullable */
+  summary?: string | null;
+  /** False while string TopicSummaryDto.Label is still the provisional first-few-words placeholder. */
+  titled: boolean;
   status: TopicStatus;
   lastActivity: string;
   messageCount: number;
+  /** Above 1 the topic spans conversations (a cross-linked matter). */
+  conversationCount: number;
   /** @nullable */
   releasedAt?: string | null;
 }
